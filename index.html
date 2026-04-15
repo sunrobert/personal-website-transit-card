@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Robert Sun — Portfolio</title>
+  <meta name="description" content="Personal portfolio of Robert Sun, styled as an NYC MetroCard.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Mrs+Saint+Delafield&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #0E0E0E;
+      --text: #F0EDE6;
+      --mc-yellow: #E8A817;
+      --mc-yellow-light: #F2C14E;
+      --mc-blue: #2255A0;
+      --mc-black: #1A1A1A;
+      --card-w: 780px;
+      --card-h: 492px;
+      --card-radius: 13px;
+      --flip-duration: 0.85s;
+      --flip-easing: cubic-bezier(0.645, 0.045, 0.355, 1.0);
+      --spring-easing: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --tilt-return: 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+      --mouse-x: 50%;
+      --mouse-y: 50%;
+      --gloss-opacity: 0;
+      --translate-x: 0px;
+      --translate-y: 0px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Space Grotesk', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      cursor: none;
+    }
+
+    /* ===== CUSTOM CURSOR ===== */
+    .cursor {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      background: var(--mc-yellow);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      mix-blend-mode: difference;
+    }
+    .cursor.visible { opacity: 1; }
+
+    /* ===== CARD SCENE — perspective + tilt + translate ===== */
+    .card-scene {
+      width: var(--card-w);
+      height: var(--card-h);
+      perspective: 1800px;
+      cursor: none;
+      /* Entry: starts hidden, pops up */
+      opacity: 0;
+      transform: translateY(80px) scale(0.92);
+      transition: opacity 0.5s ease, transform 1.2s var(--spring-easing);
+    }
+
+    .card-scene.entered {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* ===== CARD BODY — receives tilt + translate ===== */
+    .card-body {
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform var(--tilt-return);
+      will-change: transform;
+    }
+
+    /* ===== CARD INNER — receives flip ===== */
+    .card {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform var(--flip-duration) var(--flip-easing);
+    }
+
+    .card.flipped {
+      transform: rotateY(180deg);
+    }
+
+    /* ===== SHARED FACE ===== */
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: var(--card-radius);
+      overflow: hidden;
+      box-shadow:
+        0 2px 8px rgba(0,0,0,0.3),
+        0 12px 40px rgba(0,0,0,0.4),
+        0 0 0 1px rgba(255,255,255,0.04);
+    }
+
+    /* ===== GLOSS ===== */
+    .gloss {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--card-radius);
+      pointer-events: none;
+      z-index: 10;
+      background: radial-gradient(
+        ellipse 70% 70% at var(--mouse-x) var(--mouse-y),
+        rgba(255,255,255,0.30) 0%,
+        rgba(255,255,255,0.08) 40%,
+        transparent 70%
+      );
+      opacity: var(--gloss-opacity);
+      transition: opacity 0.35s ease;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    /* Grain */
+    .grain {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--card-radius);
+      pointer-events: none;
+      z-index: 11;
+      opacity: 0.04;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 128px 128px;
+    }
+
+    /* =========================================================
+       FRONT FACE — NYC METROCARD (authentic replica)
+       All elements absolutely positioned to match reference
+       proportions exactly.
+       ========================================================= */
+    .card-front {
+      background: #D4A020;
+    }
+
+    /* SVG background — golden waves */
+    .front-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      border-radius: var(--card-radius);
+      overflow: hidden;
+    }
+
+    .front-bg svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Corner notch */
+    .corner-notch {
+      position: absolute;
+      top: -1px;
+      right: -1px;
+      width: 0;
+      height: 0;
+      border-style: solid;
+      border-width: 0 38px 38px 0;
+      border-color: transparent var(--bg) transparent transparent;
+      z-index: 12;
+    }
+
+    /* MTA Logo */
+    .mta-logo {
+      position: absolute;
+      top: 4%;
+      left: 3%;
+      width: 10.5%;
+      z-index: 13;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .mta-logo:active {
+      transform: scale(0.9);
+    }
+
+    .mta-logo svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Punch hole */
+    .punch-hole {
+      position: absolute;
+      left: 4.5%;
+      top: 58.5%;
+      width: 15px;
+      height: 15px;
+      background: #f0ece4;
+      border-radius: 50%;
+      z-index: 3;
+      box-shadow: inset 0 0.5px 1.5px rgba(0,0,0,0.35);
+    }
+
+    /* MetroCard wordmark — slanted upward left-to-right */
+    .metrocard-wordmark-wrap {
+      position: absolute;
+      z-index: 2;
+      top: 22%;
+      left: 2%;
+      transform: rotate(-8deg);
+      transform-origin: left center;
+    }
+
+    /* Ghost text — white 3D shadow fading into background */
+    .metrocard-ghost {
+      position: absolute;
+      top: 0;
+      left: 0;
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      font-size: 150px;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -5px;
+      color: rgba(255,255,255,0.4);
+      z-index: 1;
+      transform: translate(5px, 4px);
+      -webkit-mask-image: linear-gradient(to right, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.25) 50%, rgba(0,0,0,0) 85%);
+      mask-image: linear-gradient(to right, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.25) 50%, rgba(0,0,0,0) 85%);
+    }
+
+    .metrocard-wordmark {
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      font-size: 150px;
+      font-weight: 900;
+      color: #0054A4;
+      line-height: 1;
+      letter-spacing: -5px;
+      position: relative;
+      z-index: 2;
+      text-shadow:
+        1px 1px 0 rgba(255,255,255,0.22),
+        2px 2px 0 rgba(255,255,255,0.15),
+        3px 3px 0 rgba(255,255,255,0.08);
+    }
+
+    .metrocard-wordmark .reg,
+    .metrocard-ghost .reg {
+      font-size: 28px;
+      font-weight: 400;
+      vertical-align: baseline;
+      position: relative;
+      top: 0;
+      margin-left: 2px;
+      letter-spacing: 0;
+    }
+
+    /* Bottom dark band — mag stripe + insert text */
+    .front-bottom-band {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 2;
+      border-radius: 0 0 var(--card-radius) var(--card-radius);
+      overflow: hidden;
+    }
+
+    .mag-stripe {
+      width: 100%;
+      height: 106px;
+      background: #1C1C1C;
+    }
+
+    .front-bottom {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      padding: 8px 28px 10px 28px;
+      background: transparent;
+    }
+
+    .chevrons {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      margin-right: 8px;
+    }
+
+    .chevron {
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      font-size: 25px;
+      font-weight: 900;
+      color: #3D2800;
+      line-height: 1;
+    }
+
+    .insert-arrow {
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: #3D2800;
+      margin-right: 10px;
+      line-height: 1;
+    }
+
+    .insert-text {
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: #3D2800;
+      letter-spacing: 0.2px;
+    }
+
+    .insert-text .slash {
+      font-weight: 400;
+      margin: 0 3px;
+      font-style: italic;
+    }
+
+    /* =========================================================
+       BACK FACE — ID SIDE
+       ========================================================= */
+    .card-back {
+      background: var(--mc-yellow);
+      transform: rotateY(180deg);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* -- Top info bar -- */
+    .back-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 20px 5px 20px;
+    }
+
+    .back-phone {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--mc-black);
+      opacity: 0.55;
+      letter-spacing: 0.4px;
+    }
+
+    /* Back MTA logo (smaller) */
+    .back-mta-logo {
+      width: 48px;
+      height: 48px;
+    }
+
+    .back-mta-logo svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* -- Magnetic stripe (back) -- */
+    .back-mag-stripe {
+      width: 100%;
+      height: 40px;
+      background: linear-gradient(
+        180deg,
+        #383838 0%,
+        #1e1e1e 35%,
+        #141414 65%,
+        #2c2c2c 100%
+      );
+      position: relative;
+    }
+
+    .back-mag-stripe::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: rgba(255,255,255,0.06);
+    }
+
+    /* -- Watermark -- */
+    .back-watermark {
+      position: absolute;
+      right: 10px;
+      top: 42%;
+      transform: translateY(-50%);
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 328px;
+      color: var(--mc-black);
+      opacity: 0.045;
+      line-height: 1;
+      pointer-events: none;
+      z-index: 0;
+      letter-spacing: -8px;
+    }
+
+    /* -- Main content -- */
+    .back-content {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px 28px 0 28px;
+      flex: 1;
+      position: relative;
+      z-index: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scrollbar-width: none;
+    }
+
+    .back-content::-webkit-scrollbar {
+      display: none;
+    }
+
+    .back-top-section {
+      display: flex;
+      gap: 22px;
+    }
+
+    /* Photo */
+    .photo-box {
+      width: 100px;
+      height: 115px;
+      background: linear-gradient(145deg, #e8e4dc, #d4d0c8);
+      border: 2px solid rgba(0,0,0,0.25);
+      border-radius: 3px;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 45px;
+      color: #aaa;
+    }
+
+    .photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(1) contrast(1.1);
+    }
+
+    /* Info fields */
+    .back-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .name-line {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 25px;
+      font-weight: 700;
+      color: var(--mc-black);
+      letter-spacing: 1px;
+      margin-bottom: 5px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .field-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--mc-black);
+      opacity: 0.45;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+    }
+
+    .field-value {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 12px;
+      color: var(--mc-black);
+      font-weight: 500;
+    }
+
+    .signature-strip {
+      background: rgba(255,255,255,0.75);
+      border-radius: 2px;
+      padding: 0 6px;
+      height: 28px;
+      margin-top: 4px;
+      display: inline-flex;
+      align-items: center;
+      overflow: visible;
+    }
+
+    .signature {
+      font-family: 'Mrs Saint Delafield', cursive;
+      font-size: 45px;
+      color: var(--mc-black);
+      opacity: 0.8;
+      letter-spacing: 1px;
+      white-space: nowrap;
+      margin-top: -2px;
+    }
+
+    /* Link chips */
+    .link-chips {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 18px;
+      border: 1.5px solid rgba(26,26,26,0.5);
+      border-radius: 5px;
+      font-family: 'DM Mono', monospace;
+      font-size: 14px;
+      color: var(--mc-black);
+      text-decoration: none;
+      letter-spacing: 0.4px;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+      position: relative;
+      z-index: 2;
+      cursor: pointer;
+    }
+
+    .chip:hover {
+      background: var(--mc-black);
+      color: var(--mc-yellow);
+      border-color: var(--mc-black);
+    }
+
+    /* Expires */
+    .expires-row {
+      display: flex;
+      justify-content: flex-end;
+      align-items: baseline;
+      gap: 8px;
+      padding: 0 22px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .expires-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--mc-black);
+      opacity: 0.45;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+    }
+
+    .expires-value {
+      font-family: 'DM Mono', monospace;
+      font-size: 16px;
+      color: var(--mc-black);
+      letter-spacing: 1px;
+    }
+
+    /* Bio */
+    .bio {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 14px;
+      color: var(--mc-black);
+      line-height: 1.6;
+      margin-top: 6px;
+      opacity: 0.8;
+    }
+
+    .bio p {
+      margin: 0 0 6px 0;
+    }
+
+    .bio p:last-child {
+      margin-bottom: 0;
+    }
+
+    .bio a {
+      color: var(--mc-black);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      text-decoration-color: rgba(26,26,26,0.35);
+      transition: text-decoration-color 0.2s;
+    }
+
+    .bio a:hover {
+      text-decoration-color: var(--mc-black);
+    }
+
+    /* Footer */
+    .back-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 25px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .back-fine-print {
+      font-family: 'DM Mono', monospace;
+      font-size: 9.5px;
+      color: var(--mc-black);
+      opacity: 0.4;
+      line-height: 1.2;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+    }
+
+    .back-serial {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--mc-black);
+      opacity: 0.4;
+    }
+
+    /* Barcode */
+    .barcode {
+      display: flex;
+      align-items: flex-end;
+      gap: 1px;
+      height: 28px;
+    }
+
+    .barcode .bar {
+      background: var(--mc-black);
+      opacity: 0.6;
+      height: 100%;
+    }
+
+    /* Hazard stripe (back) */
+    .back-hazard {
+      width: 100%;
+      height: 15px;
+      background: repeating-linear-gradient(
+        -55deg,
+        var(--mc-yellow) 0px,
+        var(--mc-yellow) 5px,
+        var(--mc-black) 5px,
+        var(--mc-black) 10px
+      );
+    }
+
+    /* ===== HINT ===== */
+    .hint {
+      position: fixed;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--text);
+      opacity: 0;
+      letter-spacing: 1.5px;
+      transition: opacity 0.8s ease;
+    }
+
+    .hint.visible { opacity: 0.25; }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 680px) {
+      :root {
+        --card-w: 92vw;
+        --card-h: calc(92vw / 1.585);
+      }
+
+      .metrocard-wordmark { font-size: 72px; letter-spacing: -2px; }
+      .metrocard-wordmark .reg { font-size: 14px; }
+      .front-bottom { padding: 3px 14px 5px 14px; }
+      .insert-text { font-size: 11px; }
+      .chevron { font-size: 14px; }
+      .insert-arrow { font-size: 16px; }
+      .punch-hole { width: 5px; height: 5px; }
+      .mag-stripe { height: 24px; }
+      .corner-notch { border-width: 0 20px 20px 0; }
+      .back-content { padding: 10px 14px 0 14px; gap: 12px; }
+      .photo-box { width: 70px; height: 88px; font-size: 26px; }
+      .name-line { font-size: 16px; }
+      .chip { font-size: 9px; padding: 4px 10px; }
+      .back-watermark { font-size: 160px; }
+      .signature { font-size: 22px; }
+      .field-label { font-size: 7px; }
+      .expires-label { font-size: 8px; }
+      .expires-value { font-size: 13px; }
+      body { cursor: auto; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cursor" id="cursor"></div>
+
+  <!-- Card Scene -->
+  <div class="card-scene" id="cardScene">
+    <div class="card-body" id="cardBody">
+      <div class="card" id="card">
+
+        <!-- ===== FRONT ===== -->
+        <div class="card-face card-front">
+          <!-- Golden wave background -->
+          <div class="front-bg">
+            <svg viewBox="0 0 620 391" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="baseGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#E0B030"/>
+                  <stop offset="30%" stop-color="#D4A020"/>
+                  <stop offset="50%" stop-color="#C89018"/>
+                  <stop offset="75%" stop-color="#D4A020"/>
+                  <stop offset="100%" stop-color="#E0B830"/>
+                </linearGradient>
+                <linearGradient id="waveGold1" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#C08010" stop-opacity="0.6"/>
+                  <stop offset="100%" stop-color="#D8A828" stop-opacity="0"/>
+                </linearGradient>
+                <linearGradient id="waveGold2" x1="100%" y1="100%" x2="0%" y2="0%">
+                  <stop offset="0%" stop-color="#B87810" stop-opacity="0.5"/>
+                  <stop offset="100%" stop-color="#D4A020" stop-opacity="0"/>
+                </linearGradient>
+                <linearGradient id="waveGold3" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#E8C040" stop-opacity="0.4"/>
+                  <stop offset="100%" stop-color="#D4A020" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <!-- Base fill -->
+              <rect width="620" height="391" fill="url(#baseGold)"/>
+              <!-- Dark arc shape upper-left (behind MTA logo) -->
+              <ellipse cx="60" cy="40" rx="160" ry="140" fill="#B07808" opacity="0.3"/>
+              <ellipse cx="80" cy="50" rx="130" ry="120" fill="#C08810" opacity="0.25"/>
+              <!-- Flowing wave curves -->
+              <path d="M0,280 Q120,200 300,250 Q480,300 620,220 L620,391 L0,391 Z" fill="url(#waveGold1)"/>
+              <path d="M0,220 Q200,160 350,210 Q520,270 620,180 L620,300 Q500,250 350,280 Q180,320 0,280 Z" fill="url(#waveGold2)"/>
+              <path d="M620,0 Q500,80 350,40 Q200,0 0,80 L0,0 Z" fill="url(#waveGold3)"/>
+              <!-- Subtle lighter streak -->
+              <path d="M200,100 Q350,60 500,120 Q600,160 620,140 L620,200 Q500,220 350,180 Q200,140 100,170 Z" fill="#DDB030" opacity="0.25"/>
+              <!-- Darker mid-area -->
+              <path d="M0,150 Q150,180 300,140 Q450,100 620,160 L620,220 Q450,170 300,200 Q150,240 0,200 Z" fill="#B87C10" opacity="0.15"/>
+            </svg>
+          </div>
+
+          <div class="gloss"></div>
+          <div class="grain"></div>
+
+          <!-- Corner notch -->
+          <div class="corner-notch"></div>
+
+          <!-- MTA Logo — blue circle -->
+          <div class="mta-logo">
+            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="50" cy="50" r="46" fill="#0054A4"/>
+              <circle cx="50" cy="50" r="41" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="1.5"/>
+              <text x="50" y="62" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="36" font-weight="900" fill="#FFFFFF" letter-spacing="1">MTA</text>
+            </svg>
+          </div>
+
+          <!-- Punch hole -->
+          <div class="punch-hole"></div>
+
+          <!-- MetroCard wordmark — slanted with ghost text -->
+          <div class="metrocard-wordmark-wrap">
+            <div class="metrocard-ghost">MetroCard<span class="reg">&reg;</span></div>
+            <div class="metrocard-wordmark">MetroCard<span class="reg">&reg;</span></div>
+          </div>
+
+          <!-- Bottom dark band -->
+          <div class="front-bottom-band">
+            <div class="mag-stripe"></div>
+            <div class="front-bottom">
+              <div class="chevrons">
+                <span class="chevron">&lt;</span>
+                <span class="chevron">&lt;</span>
+                <span class="chevron">&lt;</span>
+              </div>
+              <span class="insert-arrow">&larr;</span>
+              <span class="insert-text">Insert this way<span class="slash">/</span>This side facing you</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== BACK ===== -->
+        <div class="card-face card-back">
+          <div class="gloss"></div>
+          <div class="grain"></div>
+          <!-- Corner notch — mirrors front's top-right to viewer's top-left -->
+          <div class="corner-notch"></div>
+          <div class="back-watermark">M</div>
+
+          <div class="back-top-bar">
+            <span class="back-phone">1-800-METROCARD in NYC 212-638-7622</span>
+            <div class="back-mta-logo">
+              <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="50" cy="50" r="46" fill="#0054A4"/>
+                <circle cx="50" cy="50" r="41" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="1.5"/>
+                <text x="50" y="62" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="36" font-weight="900" fill="#FFFFFF" letter-spacing="1">MTA</text>
+              </svg>
+            </div>
+          </div>
+
+          <div class="back-mag-stripe"></div>
+
+          <div class="back-content">
+            <div class="back-top-section">
+              <div class="photo-box">
+                <span>RS</span>
+              </div>
+
+              <div class="back-info">
+                <div class="name-line">ROBERT SUN</div>
+
+                <div class="field">
+                  <span class="field-label">Signature</span>
+                  <div class="signature-strip">
+                    <span class="signature">Robert Sun</span>
+                  </div>
+                </div>
+
+                <div class="link-chips">
+                  <a href="https://github.com/robertsun" class="chip" target="_blank" rel="noopener">GitHub</a>
+                  <a href="https://linkedin.com/in/robertsun" class="chip" target="_blank" rel="noopener">LinkedIn</a>
+                  <a href="mailto:hello@robertsun.dev" class="chip" target="_blank" rel="noopener">Email</a>
+                  <a href="#" class="chip" target="_blank" rel="noopener">Work</a>
+                </div>
+              </div>
+            </div>
+
+            <div class="bio">
+              <p>21, based in Atlanta. Born in Canada, grew up between China, the U.S., and Canada.</p>
+              <p>Currently: Base UXR Operations @ <a href="https://coinbase.com" target="_blank" rel="noopener">Coinbase</a> (NASDAQ: COIN)</p>
+              <p>Leading: <a href="https://blockchainemory.com" target="_blank" rel="noopener">Blockchain at Emory</a> — 50+ member student org</p>
+              <p>Board Member: <a href="https://blockchainfoundation.org" target="_blank" rel="noopener">Blockchain Acceleration Foundation</a> (501(c)(3))</p>
+              <p>Previously: <a href="https://bitmind.ai" target="_blank" rel="noopener">Bitmind</a> — decentralized AI &amp; the Bittensor ecosystem</p>
+            </div>
+          </div>
+
+          <div class="back-footer">
+            <div class="back-fine-print">
+              Subject to applicable tariffs and conditions of use
+            </div>
+            <div class="back-fine-print">
+              For MetroCard Customer Service, call 511 or go to mta.info
+            </div>
+          </div>
+
+          <div class="back-hazard"></div>
+        </div>
+
+      </div><!-- .card -->
+    </div><!-- .card-body -->
+  </div><!-- .card-scene -->
+
+  <div class="hint" id="hint">click to flip</div>
+
+  <script>
+    (() => {
+      const scene = document.getElementById('cardScene');
+      const cardBody = document.getElementById('cardBody');
+      const card = document.getElementById('card');
+      const cursor = document.getElementById('cursor');
+      const hint = document.getElementById('hint');
+      const isMobile = 'ontouchstart' in window;
+
+      let isFlipped = false;
+      let hasEntered = false;
+
+
+
+      // ===== ENTRY ANIMATION =====
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          scene.classList.add('entered');
+          hasEntered = true;
+          setTimeout(() => hint.classList.add('visible'), 1600);
+        }, 300);
+      });
+
+      // ===== MTA CHIME =====
+      let audioCtx = null;
+      function playChime() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime;
+
+        function tone(freq, start, dur) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0, now + start);
+          gain.gain.linearRampToValueAtTime(0.35, now + start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + start);
+          osc.stop(now + start + dur);
+
+          const osc2 = audioCtx.createOscillator();
+          const gain2 = audioCtx.createGain();
+          osc2.type = 'sine';
+          osc2.frequency.value = freq * 2.5;
+          gain2.gain.setValueAtTime(0, now + start);
+          gain2.gain.linearRampToValueAtTime(0.08, now + start + 0.01);
+          gain2.gain.exponentialRampToValueAtTime(0.001, now + start + dur * 0.6);
+          osc2.connect(gain2);
+          gain2.connect(audioCtx.destination);
+          osc2.start(now + start);
+          osc2.stop(now + start + dur);
+        }
+
+        tone(988, 0, 0.6);
+        tone(784, 0.4, 0.8);
+      }
+
+      const mtaLogo = document.querySelector('.card-front .mta-logo');
+      mtaLogo.addEventListener('click', (e) => {
+        e.stopPropagation();
+        playChime();
+      });
+
+      // ===== FLIP =====
+      scene.addEventListener('click', (e) => {
+        if (e.target.closest('.chip') || e.target.closest('.mta-logo')) return;
+        isFlipped = !isFlipped;
+        card.classList.toggle('flipped', isFlipped);
+        hint.classList.remove('visible');
+      });
+
+      // ===== TILT + TRANSLATE + GLOSS =====
+      if (!isMobile) {
+        let rafId = null;
+        let mx = 0, my = 0;
+
+        document.addEventListener('mousemove', (e) => {
+          mx = e.clientX;
+          my = e.clientY;
+
+          // Cursor
+          cursor.style.left = mx + 'px';
+          cursor.style.top = my + 'px';
+
+          if (!hasEntered) return;
+
+          if (rafId) cancelAnimationFrame(rafId);
+          rafId = requestAnimationFrame(() => {
+            const cx = window.innerWidth / 2;
+            const cy = window.innerHeight / 2;
+            const dx = (mx - cx) / cx;  // -1 to 1
+            const dy = (my - cy) / cy;
+
+            // Tilt
+            const tiltX = -dy * 16;
+            const tiltY = dx * 16;
+
+            // Subtle position follow (card drifts toward cursor)
+            const moveX = dx * 18;
+            const moveY = dy * 12;
+
+            cardBody.style.transform =
+              `translateX(${moveX}px) translateY(${moveY}px) rotateX(${tiltX}deg) rotateY(${tiltY}deg)`;
+
+            // Gloss
+            const rect = scene.getBoundingClientRect();
+            const gx = ((mx - rect.left) / rect.width) * 100;
+            const gy = ((my - rect.top) / rect.height) * 100;
+            scene.style.setProperty('--mouse-x', gx + '%');
+            scene.style.setProperty('--mouse-y', gy + '%');
+          });
+        });
+
+        scene.addEventListener('mouseenter', () => {
+          cursor.classList.add('visible');
+          scene.style.setProperty('--gloss-opacity', '1');
+          cardBody.style.transition = 'none';
+        });
+
+        scene.addEventListener('mouseleave', () => {
+          cursor.classList.remove('visible');
+          scene.style.setProperty('--gloss-opacity', '0');
+          cardBody.style.transition = 'transform var(--tilt-return)';
+          cardBody.style.transform = 'translateX(0) translateY(0) rotateX(0deg) rotateY(0deg)';
+        });
+      } else {
+        cursor.style.display = 'none';
+        document.body.style.cursor = 'auto';
+      }
+    })();
+  </script>
+</body>
+</html>
